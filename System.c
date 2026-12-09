@@ -133,3 +133,48 @@ void process_ventilacao_cozimento(System* system) {
         system->process.processLoop = process_pre_aquecimento;
     }
 }
+
+void process_reset() {
+    is_first_loop = true;
+}
+
+void process_onPause(System* system) {
+    process_reset();
+    system->paused = true;
+    if (system->process.stage != PRE_AQUECIMENTO)
+        system->process.prepare_time -= time_us_64() - start_time;
+    system->stateEvents = &STATE_PAUSED;
+    system->process.processLoop = NULL;
+    if (system->process.process_type == UNFREEZE) {
+        system->process.stage = ESPERANDO;
+    }
+}
+
+void process_unfreeze(System* system) {
+    if (is_first_loop) {
+        is_first_loop = false;
+        start_time = time_us_64();
+        pwm_set_fan(system->process.fan_speed);
+        pwm_set_heater((50-20)*100/200); // Setar para 50°C
+    }
+
+    uint64_t current_time = time_us_64();
+    uint64_t elapsed = current_time - start_time;
+    
+    if (elapsed >= system->process.prepare_time) {
+        system->remaining_time = (uint32_t)0;
+
+        // TO-DO: Avaliar estado do alimento. Emitir aviso sonoro.
+        process_onPause(system);
+        pwm_stop_all();
+        is_first_loop = true;
+        system->process.stage = ESPERANDO;
+        return;
+    }
+
+    system->remaining_time = (uint32_t)((system->process.prepare_time - elapsed)/s_TO_us);
+
+    if (system->is_door_open) {
+        process_onPause(system);
+    }
+}

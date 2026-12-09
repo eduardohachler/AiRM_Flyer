@@ -49,6 +49,7 @@ typedef enum {
     ESPERANDO,
     PRE_AQUECIMENTO,
     VENTILACAO_COZIMENTO,
+    DESCONGELANDO,
 } ProcessStage;
 
 typedef enum {
@@ -83,6 +84,7 @@ typedef struct {
 struct System {
     uint8_t on : 1;
     uint8_t prep : 1;
+    uint8_t paused : 1;
     uint8_t is_door_open : 1;
     uint8_t show_message : 1;
     uint32_t remaining_time;   // Em segundos
@@ -91,10 +93,13 @@ struct System {
     int8_t scroll_top_index;
     Process process;            // Processo de preparação atual.
     const StateEvents* stateEvents;
+
 };   
 
 void process_pre_aquecimento(System* system);
 
 void process_ventilacao_cozimento(System* system);
+
+void process_unfreeze(System* system);
 
 int abs_(int);

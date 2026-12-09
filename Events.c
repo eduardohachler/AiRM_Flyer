@@ -1,5 +1,6 @@
 #include "Events.h"
 #include "Screen.h"
+#include <stdio.h>
 
 const StateEvents STATE_OFF = {
     .onOnOffBtn = action_turn_on,
@@ -34,7 +35,7 @@ const StateEvents STATE_RECIPE_MENU = {
     .onTempMinusBtn = action_next_recipe,
     .onTimePlusBtn = action_prev_recipe,
     .onTimeMinusBtn = action_next_recipe,
-    .onRecipeBtn = action_show_main_menu,
+    .onRecipeBtn = action_show_unfreeze_menu,
     .onDoorOpen = action_door_open,
     .onDoorClose = action_door_close,
     .drawScreen = recipesScreen,
@@ -51,4 +52,30 @@ const StateEvents STATE_SET_QUANTITY = {
     .onDoorOpen = action_door_open,
     .onDoorClose = action_door_close,
     .drawScreen = setQuantityScreen
+};
+
+const StateEvents STATE_PAUSED = {
+    .onOnOffBtn = action_turn_off,
+    .onStartPauseBtn = action_start,
+    .onTempPlusBtn = action_paused_warning,
+    .onTempMinusBtn = action_paused_warning,
+    .onTimePlusBtn = action_paused_warning,
+    .onTimeMinusBtn = action_paused_warning,
+    .onRecipeBtn = action_stop_process,
+    .onDoorOpen = action_door_open,
+    .onDoorClose = action_door_close,
+    .drawScreen = pausedScreen,
+};
+
+const StateEvents STATE_UNFREEZE_MENU = {
+    .onOnOffBtn = action_turn_off,
+    .onStartPauseBtn = action_start_unfreeze,
+    .onTempPlusBtn = NULL,
+    .onTempMinusBtn = NULL,
+    .onTimePlusBtn = NULL,
+    .onTimeMinusBtn = NULL,
+    .onRecipeBtn = action_show_main_menu,
+    .onDoorOpen = action_door_open,
+    .onDoorClose = action_door_close,
+    .drawScreen = unfreezeScreen,
 };

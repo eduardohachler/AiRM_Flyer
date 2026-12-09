@@ -39,6 +39,8 @@ void action_turn_off(System* system) {
     pwm_stop_all();
     system->prep = false;
     system->show_message = false;
+    process_reset();
+
 }
 
 // Quando a porta é aberta ou fechada sem estar em preparo.
@@ -52,6 +54,10 @@ void action_door_close(System* system) {
 }
 
 void action_start(System* system) {
+    if (system->process.process_type == UNFREEZE && system->paused) {
+        action_start_unfreeze(system);
+        return;
+    }
     if (system->remaining_time <= 0) {
         // TO-DO: Emitir aviso
         showMessage("      ERRO", "Configure tempo ou receita para iniciar.", 6500, system);
@@ -61,16 +67,19 @@ void action_start(System* system) {
         showMessage("  PORTA ABERTA", "Feche a porta para iniciar.", 3500, system);
         return;
     }
+    if (!system->paused) {
+        system->process.start_time = time_us_64();
+        system->process.prepare_time = system->remaining_time*s_TO_us;
+        system->process.fan_speed = 80;
+        system->process.process_type = CUSTOM;
+        system->prep = true;
+    }
 
-    system->process.start_time = time_us_64();
-    system->process.prepare_time = system->remaining_time*s_TO_us;
-    system->process.fan_speed = 80;
-    system->process.process_type = CUSTOM;
     system->process.current_temp = Sensor_getTemperature();
-    system->prep = true;
     system->stateEvents = &STATE_PREPARING;
     system->process.stage = PRE_AQUECIMENTO;
     system->process.processLoop = process_pre_aquecimento;
+    system->paused = false;
 }
 
 void action_plus_temp(System* system) {
@@ -114,7 +123,8 @@ void action_show_recipe_menu(System* system) {
 // STATE PREPARING
 // ------------------------------------------------
 void action_pause(System* system) {
-    // TO-DO
+    process_onPause(system);
+    pwm_stop_all();
 }
 void action_door_open_while_prep(System* system) {
     // TO-DO
@@ -157,6 +167,11 @@ void action_choose_recipe(System* system) {
     
 }
 void action_show_main_menu(System* system) {
+    // Estava esperando a decisão de continuar ou parar de descongelar. Escolheu parar.
+    if (system->process.process_type == UNFREEZE && system->process.stage == ESPERANDO) {
+        // TO-DO
+    }
+
     system->stateEvents = &STATE_MAIN_MENU;
 }
 
@@ -194,4 +209,53 @@ void action_minus_quantity(System* system) {
         system->process.prepare_time = system->process.recipe->time*s_TO_us + min_IN_us*system->process.quantity_modifier;
         system->process.fan_speed = (uint8_t)((float)system->process.recipe->air_speed * (1.0f + 0.05f*system->process.quantity_modifier));
     }
+}
+
+// ------------------------------------------------
+// STATE PAUSED
+// ------------------------------------------------
+
+// void action_unpause(System* system) {
+// }
+
+void action_stop_process(System* system) {
+    // TO-DO: parar processo e resetar.
+}
+
+void action_paused_warning(System* system) {
+    // TO-DO: aviso
+    showMessage("Incapaz de rea-", "lizar a\x01\x02o.", 3000, system);
+}
+
+// ------------------------------------------------
+// STATE UNFREEZE MENU
+// ------------------------------------------------
+
+void action_show_unfreeze_menu(System* system) {
+    system->stateEvents = &STATE_UNFREEZE_MENU;
+}
+
+void action_start_unfreeze(System* system) {
+    if (system->is_door_open) {
+        showMessage("  PORTA ABERTA", "Feche a porta para iniciar.", 3500, system);
+        return;
+    }
+    if (!system->paused) {
+        system->process.start_time = time_us_64();
+        system->process.prepare_time = 2*60*s_TO_us;
+        system->process.fan_speed = 40;
+        system->process.process_type = UNFREEZE;
+        system->prep = true;
+    }
+    // Estava esperando decisão de parar ou continuar. Escolheu continuar.
+    if (system->process.stage == ESPERANDO) { 
+        system->process.prepare_time = 2*60*s_TO_us;
+    }
+
+    process_reset();
+    system->process.current_temp = Sensor_getTemperature();
+    system->stateEvents = &STATE_PREPARING;
+    system->process.stage = DESCONGELANDO;
+    system->process.processLoop = process_unfreeze;
+    system->paused = false;
 }

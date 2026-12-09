@@ -210,3 +210,25 @@ static void scroll_reset_all(void) {
     scroll_states[0].last_text = NULL;
     scroll_states[1].last_text = NULL;
 }
+
+void pausedScreen(System* system) {
+    static char line0[17] = {};
+    static char line1[17] = {};
+
+    if (system->process.process_type == UNFREEZE && system->process.stage == ESPERANDO) {
+        get_scroll_window(0, "Continuar descongelamento?", line0, 16);
+        display_update(line0, "< Sim      N\x02" "o >");
+        return;
+    }
+
+    uint32_t minutos = system->remaining_time / 60;
+    uint32_t segundos = system->remaining_time % 60;
+
+    snprintf(line0, sizeof(line0), "      %2lu:%02lu", minutos, segundos);
+    snprintf(line1, sizeof(line1), "Esperando. Pressione play para voltar.");
+    display_update(line0, line1);
+}
+
+void unfreezeScreen(System* system) {
+    display_update("Descongelar", "");
+}
