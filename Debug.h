@@ -1,6 +1,5 @@
 #pragma once
 
-// Comente esta linha (ou remova do CMake) para compilar a versão final sem debug
 #define DEBUG
 
 // 1 = UART nos pinos (Wokwi) | 0 = USB Serial (Placa física)

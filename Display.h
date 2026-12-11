@@ -22,6 +22,7 @@
     #define LCD_PIN_D5   3
     #define LCD_PIN_D6   4
     #define LCD_PIN_D7   5
+    #define LCD_PIN_BL   27
 #endif
 
 // Chamada pelo Core 0 (inicializa o mutex antes de lançar o Core 1)
@@ -33,3 +34,6 @@ void display_update(const char *l0, const char *l1);
 // Chamadas exclusivamente pelo Core 1
 void display_init(void);   // Inicializa I2C/GPIO e o HD44780
 void display_process(void);   // Se houver dado novo, envia para o LCD
+
+void display_turn_off(void);
+void display_turn_on(void);

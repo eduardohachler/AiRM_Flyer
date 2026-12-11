@@ -48,6 +48,7 @@ add_executable(AiRM_Flyer
     Screen.c
     PWM.c
     Debug.c
+    Buzzer.c
 )
 
 
@@ -78,7 +79,7 @@ target_link_libraries(AiRM_Flyer PRIVATE
 
 
 target_compile_definitions(AiRM_Flyer PRIVATE
-    LCD_USE_I2C=1 # Comentar para usar display por barramento
+    #LCD_USE_I2C=1 # Comentar para usar display por barramento
 )
 pico_add_extra_outputs(AiRM_Flyer)
 

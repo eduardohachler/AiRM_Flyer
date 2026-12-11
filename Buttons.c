@@ -5,6 +5,7 @@
 #include "Events.h"
 #include "System.h"
 #include <stdio.h>
+#include "Buzzer.h"
 
 #define N_BUTTONS 6
 #define DT_CHECK 5000ULL // 5ms
@@ -64,18 +65,18 @@ static int button_update(Button *btn) {
 void Buttons_process(System* system) {
     uint64_t current_time = time_us_64();
     if (current_time - last_check >= DT_CHECK) {
-        uint8_t on_off_action = button_update(&buttons[0]);
+        uint8_t on_off_action = (uint8_t)button_update(&buttons[0]);
         if (on_off_action == BTN_PRESSED) {
             on_off_press_time = current_time;
             on_off_long_handled = false;
-            printf("BTN pressed!\n");
+            Debug_printf("BTN pressed!\n");
         }
         else if (buttons[0].stable && !on_off_long_handled) {
             // Verifica clique longo enquanto está segurando
             uint64_t hold_limit = system->on ? 3000000ULL : 2000000ULL;
             if (current_time - on_off_press_time >= hold_limit) {
                 on_off_long_handled = true;
-                printf("BTN pressed looong!\n");
+                Debug_printf("BTN pressed looong!\n");
                 if (system->stateEvents->onOnOffBtn) {
                     system->stateEvents->onOnOffBtn(system);
                 }
@@ -87,12 +88,16 @@ void Buttons_process(System* system) {
                 system->stateEvents->onStartPauseBtn(system);
             }
         }
-
-        if (button_update(&buttons[1]) == BTN_PRESSED && system->stateEvents->onTempPlusBtn)  system->stateEvents->onTempPlusBtn(system);
-        if (button_update(&buttons[2]) == BTN_PRESSED && system->stateEvents->onTempMinusBtn) system->stateEvents->onTempMinusBtn(system);
-        if (button_update(&buttons[3]) == BTN_PRESSED && system->stateEvents->onTimePlusBtn)  system->stateEvents->onTimePlusBtn(system);
-        if (button_update(&buttons[4]) == BTN_PRESSED && system->stateEvents->onTimeMinusBtn) system->stateEvents->onTimeMinusBtn(system);
-        if (button_update(&buttons[5]) == BTN_PRESSED && system->stateEvents->onRecipeBtn)    system->stateEvents->onRecipeBtn(system);
         last_check = current_time;
+        if (button_update(&buttons[1]) == BTN_PRESSED && system->stateEvents->onTempPlusBtn)  system->stateEvents->onTempPlusBtn(system);
+        else if (button_update(&buttons[2]) == BTN_PRESSED && system->stateEvents->onTempMinusBtn) system->stateEvents->onTempMinusBtn(system);
+        else if (button_update(&buttons[3]) == BTN_PRESSED && system->stateEvents->onTimePlusBtn)  system->stateEvents->onTimePlusBtn(system);
+        else if (button_update(&buttons[4]) == BTN_PRESSED && system->stateEvents->onTimeMinusBtn) system->stateEvents->onTimeMinusBtn(system);
+        else if (button_update(&buttons[5]) == BTN_PRESSED && system->stateEvents->onRecipeBtn)    system->stateEvents->onRecipeBtn(system);
+        else {
+            return;
+        }
+
+        if (system->on) buzzer_click();
     }
 }

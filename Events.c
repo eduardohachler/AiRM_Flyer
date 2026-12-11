@@ -4,6 +4,8 @@
 
 const StateEvents STATE_OFF = {
     .onOnOffBtn = action_turn_on,
+    .onDoorOpen = action_door_open,
+    .onDoorClose = action_door_close,
     .drawScreen = offScreen,
 };
 
@@ -51,7 +53,7 @@ const StateEvents STATE_SET_QUANTITY = {
     .onRecipeBtn = action_show_recipe_menu,
     .onDoorOpen = action_door_open,
     .onDoorClose = action_door_close,
-    .drawScreen = setQuantityScreen
+    .drawScreen = setQuantityScreen,
 };
 
 const StateEvents STATE_PAUSED = {

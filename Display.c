@@ -28,14 +28,19 @@ static const uint8_t CHAR_A_TIL[8] = {
 
 void lcd_create_char(uint8_t slot, const uint8_t bitmap[8]);
 
+static uint8_t lcd_backlight = 0x00;
+static bool power_dirty = false;
+static bool power_target = false;
+
 // Pinos do LCD
 // Bit  7  6  5  4  3  2  1  0
 // LCD  D7 D6 D5 D4 BL EN RW RS
+#define LCD_BACKLIGHT 0b1000
 
 #ifdef LCD_USE_I2C
     #include "hardware/i2c.h"
 
-    #define LCD_BACKLIGHT 0b1000
+   
     #define LCD_ENABLE 0b100
 
     static void lcd_hw_init(void) {
@@ -55,7 +60,7 @@ void lcd_create_char(uint8_t slot, const uint8_t bitmap[8]);
     }
 
     static void lcd_write_nibble(uint8_t nibble, bool is_data) {
-        uint8_t data = ((nibble & 0x0f) << 4) | (is_data ? 0b1 : 0b0) | LCD_BACKLIGHT;
+        uint8_t data = ((nibble & 0x0f) << 4) | (is_data ? 0b1 : 0b0) | lcd_backlight;
         uint8_t buf[2] = {
             data | LCD_ENABLE,
             data & ~LCD_ENABLE
@@ -69,10 +74,11 @@ void lcd_create_char(uint8_t slot, const uint8_t bitmap[8]);
         // 'uint' é um typedef do Pico SDK para 'unsigned int' (padrão em todas as funções de pino)
         const uint pins[] = {
             LCD_PIN_RS, LCD_PIN_E,
-            LCD_PIN_D4, LCD_PIN_D5, LCD_PIN_D6, LCD_PIN_D7
+            LCD_PIN_D4, LCD_PIN_D5, LCD_PIN_D6, LCD_PIN_D7,
+            LCD_PIN_BL
         };
 
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 7; i++) {
             // Inicializa o pino no modo GPIO controlado por software (SIO),
             // zera o valor de saída e o configura inicialmente como entrada.
             gpio_init(pins[i]);
@@ -141,13 +147,18 @@ void display_init(void) {
 
     // Comandos finais de configuração
     lcd_send_byte(0x28, false); // 4 bits, 2 linhas, fonte 5x8
-    lcd_send_byte(0x0C, false); // Display ligado, cursor desligado
+    lcd_send_byte(0x08, false); // Display desligado, cursor desligado
     lcd_send_byte(0x06, false); // Incrementa o cursor automaticamente para a direita
     lcd_clear();
 
     // No final de display_init():
     lcd_create_char(1, CHAR_CEDILHA); // Acessado com "\x01"
     lcd_create_char(2, CHAR_A_TIL);   // Acessado com "\x02"
+
+    // Isso aqui é pra evitar aparecer coisa aleatória ao ligar o backlight
+    lcd_send_byte(0x01, false); 
+    sleep_ms(2);                
+    lcd_send_byte(0x08, false);
 }
 
 static mutex_t lcd_mutex;
@@ -176,25 +187,57 @@ void display_update(const char *l0, const char *l1) {
 
 
 void display_process(void) {
-    if (!tela_dirty) {
-        return; // Nada mudou, sai imediatamente
-    }
-
     static char copia0[17];
     static char copia1[17];
 
-    // Copia rápida dentro do mutex
+    bool do_power = false;
+    bool target_on = false;
+    bool do_text = false;
+
+    // Leitura rápida das flags e buffers dentro do mutex
     mutex_enter_blocking(&lcd_mutex);
-    memcpy(copia0, linha0, sizeof(copia0));
-    memcpy(copia1, linha1, sizeof(copia1));
-    tela_dirty = false;
+    if (power_dirty) {
+        do_power = true;
+        target_on = power_target;
+        power_dirty = false;
+    }
+    if (tela_dirty) {
+        memcpy(copia0, linha0, sizeof(copia0));
+        memcpy(copia1, linha1, sizeof(copia1));
+        do_text = true;
+        tela_dirty = false;
+    }
     mutex_exit(&lcd_mutex);
 
-    // Escrita lenta no hardware fora do mutex
-    lcd_set_cursor(0, 0);
-    lcd_print(copia0);
-    lcd_set_cursor(1, 0);
-    lcd_print(copia1);
+    if (!do_power && !do_text) {
+        return;
+    }
+    
+    // Se vai DESLIGAR, apaga antes de qualquer escrita
+    if (do_power && !target_on) {
+        lcd_backlight = 0x00;
+        #ifndef LCD_USE_I2C
+        gpio_put(LCD_PIN_BL, 0);
+        #endif
+        lcd_send_byte(0x08, false);
+    }
+
+    // Escreve na DDRAM (ao ligar, atualiza a memória ainda apagado)
+    if (do_text) {
+        lcd_set_cursor(0, 0);
+        lcd_print(copia0);
+        lcd_set_cursor(1, 0);
+        lcd_print(copia1);
+    }
+
+    // Se vai LIGAR, acende só depois de a tela home já estar pronta na DDRAM
+    if (do_power && target_on) {
+        lcd_backlight = LCD_BACKLIGHT;
+        #ifndef LCD_USE_I2C
+        gpio_put(LCD_PIN_BL, 1);
+        #endif
+        lcd_send_byte(0x0C, false);
+    }
 }
 
 void lcd_create_char(uint8_t slot, const uint8_t bitmap[8]) {
@@ -204,4 +247,18 @@ void lcd_create_char(uint8_t slot, const uint8_t bitmap[8]) {
         lcd_send_byte(bitmap[i], true);
     }
     lcd_set_cursor(0, 0); // Volta a apontar para a DDRAM (tela)
+}
+
+void display_turn_off(void) {
+    mutex_enter_blocking(&lcd_mutex);
+    power_target = false;
+    power_dirty = true;
+    mutex_exit(&lcd_mutex);
+}
+
+void display_turn_on(void) {
+    mutex_enter_blocking(&lcd_mutex);
+    power_target = true;
+    power_dirty = true;
+    mutex_exit(&lcd_mutex);
 }
