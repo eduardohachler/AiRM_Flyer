@@ -75,13 +75,13 @@
 ## Hardware Setup & Prototype
 
 <!-- Optional: add your benchtop or Wokwi simulation image inside assets/ and uncomment below -->
-<!--
+
 <p align="center">
-  <img src="assets/prototype.jpg" alt="AiRM Flyer RP2350 prototype" width="500"/>
+  <img src="assets/Air_Flyer_prototype.jpg" alt="AiRM Flyer RP2350 prototype" width="500"/>
   <br>
   <em>Benchtop prototype running on a Raspberry Pi Pico 2 W (RP2350) with I2C 16x2 LCD, tactile controls, and PWM outputs.</em>
 </p>
--->
+
 
 ---
 
