@@ -88,4 +88,4 @@
 ## Authors & Context
 
 Developed as a university embedded systems project for **Microprocessors** at **UFRGS** (Federal University of Rio Grande do Sul).
-* **Authors:** Eduardo Lenhard Hachler & Luiz Gustavo *(add GitHub profile links here)*
+* **Authors:** Eduardo Lenhard Hachler & Luiz Gustavo Travessas de Bem *(https://github.com/alifepretend)*
